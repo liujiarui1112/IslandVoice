@@ -1,0 +1,17 @@
+name: IslandVoice
+main: cn.xianjian.islandvoice.server.IslandVoicePlugin
+version: '1.4.0'
+api-version: '26.2'
+description: 云岛语音 · 全服公共通话及自动锁定的游戏队伍语音
+author: Xianjian
+load: POSTWORLD
+softdepend: [WoolClash, IslandBeds]
+commands:
+  islandvoice:
+    description: 打开客户端语音设置或查看自动频道
+    usage: /iv [status|check]
+    aliases: [iv, voice]
+permissions:
+  islandvoice.check:
+    description: 查看语音接入状态和已连接人数
+    default: op

@@ -1,0 +1,23 @@
+modLoader="javafml"
+loaderVersion="[3,)"
+license="All Rights Reserved"
+
+[[mods]]
+modId="islandvoice"
+version="1.4.0"
+displayName="云岛语音 IslandVoice"
+description="大厅全服语音，游戏自动切换队伍语音。按 V 进入设置。"
+
+[[dependencies.islandvoice]]
+modId="minecraft"
+type="required"
+versionRange="[26.2]"
+ordering="NONE"
+side="CLIENT"
+
+[[dependencies.islandvoice]]
+modId="neoforge"
+type="required"
+versionRange="[26.2.0.0-beta,26.3)"
+ordering="NONE"
+side="CLIENT"
