@@ -6,6 +6,8 @@
 
 [下载本版](https://github.com/liujiarui1112/IslandVoice/releases/tag/v1.5.0) · [全部版本](https://github.com/liujiarui1112/IslandVoice/releases) · [更新记录](CHANGELOG.md) · [SHA-256](SHA256SUMS.txt)
 
+[各版说明文档](docs/README.md) · [安装与频道说明（HTML）](https://github.com/liujiarui1112/IslandVoice/releases/download/v1.5.0/IslandVoice-1.5.0-client.html)
+
 ## 本版内容
 
 支持队内、全体与亡灵频道选择，按账号和服务器分别保存偏好，改进断线和切换时的麦克风状态。
