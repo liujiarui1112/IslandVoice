@@ -1,6 +1,6 @@
 name: IslandVoice
 main: cn.xianjian.islandvoice.server.IslandVoicePlugin
-version: '1.2.0'
+version: '1.3.0'
 api-version: '26.2'
 description: 云岛语音 · 全服公共通话及自动锁定的游戏队伍语音
 author: Xianjian

@@ -68,8 +68,11 @@ final class GameChannels {
         return Room.combine(beds.room(player),wool.room(player));
     }
     private static Lookup connectBeds(Plugin game)throws ReflectiveOperationException{
-        Method member=game.getClass().getMethod("voiceTeam",UUID.class);
-        if(member.getReturnType()!=String.class)throw new NoSuchMethodException("voiceTeam(UUID)");
+        Method lookup;
+        try{lookup=game.getClass().getMethod("voicePresence",UUID.class);}
+        catch(NoSuchMethodException legacy){lookup=game.getClass().getMethod("voiceTeam",UUID.class);}
+        Method member=lookup;
+        if(member.getReturnType()!=String.class)throw new NoSuchMethodException(member.getName()+"(UUID)");
         return p->Room.beds((String)member.invoke(game,p.getUniqueId()));
     }
     private static Method read(Class<?> type,String name,Class<?>... args)throws ReflectiveOperationException{

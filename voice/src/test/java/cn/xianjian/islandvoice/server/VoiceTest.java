@@ -16,6 +16,32 @@ final class VoiceTest {
         assertNotEquals(one,Room.PUBLIC);
         assertEquals(TEAM,one.scope());
     }
+    @Test void fallenVoiceIsSymmetricButNeverTransitive(){
+        var game=UUID.randomUUID();
+        for(String a:List.of("R","B","G","Y"))for(String b:List.of("R","B","G","Y"))
+            for(boolean fa:List.of(false,true))for(boolean fb:List.of(false,true)){
+                var left=Room.beds(game+"/"+a+(fa?"/D":""));
+                var right=Room.beds(game+"/"+b+(fb?"/D":""));
+                assertEquals(a.equals(b)||fa&&fb,left.audible(right));
+                assertEquals(left.audible(right),right.audible(left));
+                assertFalse(left.audible(Room.beds(UUID.randomUUID()+"/"+a+"/D")));
+                assertFalse(left.audible(Room.wool("WOOL",game,"RED")));
+                assertFalse(left.audible(Room.PUBLIC));
+                assertFalse(left.audible(Room.BLOCKED));
+            }
+        assertFalse(Room.BLOCKED.audible(Room.BLOCKED));
+        assertTrue(Room.PUBLIC.audible(Room.PUBLIC));
+        assertTrue(Room.beds(game+"/G/D").title().contains("同局阵亡者"));
+        assertNotEquals(Room.beds(game+"/G/D"),Room.beds(game+"/G"));
+    }
+    @Test void invalidPresenceCannotJoinAnyGroup(){
+        var game=UUID.randomUUID();
+        for(String suffix:List.of("/Y/d","/X/D","/G/","/GDD","/RD","//D","/R/D/D","/R/A"))
+            assertEquals(Room.BLOCKED,Room.beds(game+suffix));
+        Object arena=new Object();
+        assertTrue(Room.wool("WOOL",arena,"RED").audible(Room.wool("WOOL",arena,"RED")));
+        assertFalse(Room.wool("WOOL",arena,"RED").audible(Room.wool("WOOL",arena,"BLUE")));
+    }
     @Test void otherGamesAreGlobalAndDoNotTakeOver(){
         assertEquals(Room.PUBLIC,Room.wool("DUEL",new Object(),"RED"));
         assertEquals(Room.PUBLIC,Room.wool("DUEL",null,null));

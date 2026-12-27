@@ -91,7 +91,7 @@ Invoke-IslandCompilation -Folder $classes -Libraries $ClassPath -Sources $main
 Invoke-IslandCompilation -Folder $tests -Libraries $classes -Sources $testSources
 & $java -cp ($classes+';'+$tests) cn.xianjian.islandvoice.SpeechTest
 if($LASTEXITCODE -ne 0){throw 'Offline audio acceptance tests failed.'}
-$target=Join-Path $work 'IslandVoice-1.2.0-fabric-26.2.jar'
+$target=Join-Path $work 'IslandVoice-1.3.0-fabric-26.2.jar'
 & $jar --create --date=2026-12-26T00:00:00Z --file $target -C $classes . -C (Join-Path $PSScriptRoot 'src/main/resources') .
 if($LASTEXITCODE -ne 0){throw 'Cannot write IslandVoice JAR.'}
 Write-Output $target

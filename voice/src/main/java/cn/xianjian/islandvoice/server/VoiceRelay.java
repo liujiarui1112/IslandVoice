@@ -73,6 +73,10 @@ final class VoiceRelay implements PluginMessageListener {
     }
     private void send(Player p,byte[] data){p.sendPluginMessage(plugin,CHANNEL,data);}
     private void assign(Peer peer,Room next){
+        if(next.fallen()&&(peer.room==null||!peer.room.fallen()))
+            peer.player.sendMessage("§b[语音] §f同局所有阵亡者和本队队友都能听到你的发言。复活后自动切回本队。");
+        else if(peer.room!=null&&peer.room.fallen()&&next.scope()==TEAM&&!next.fallen())
+            peer.player.sendMessage("§b[语音] §f已切回本队，其他队的阵亡者不能听到你的发言。");
         peer.room=next;
         if(++sequence==0)sequence++;
         peer.session=sequence;peer.hasSerial=false;changed=true;
@@ -94,7 +98,7 @@ final class VoiceRelay implements PluginMessageListener {
         changed=false;
         for(Peer peer:peers.values()){
             if(peer.room.scope()==OFF)continue;
-            var names=peers.values().stream().filter(s->s!=peer&&peer.room.equals(s.room))
+            var names=peers.values().stream().filter(s->s!=peer&&peer.room.audible(s.room))
                 .map(s->s.player).limit(MAX_PEERS).toList();
             send(peer.player,packet(LIST,o->{o.writeInt(peer.session);o.writeShort(names.size());
                 for(Player p:names){id(o,p.getUniqueId());o.writeUTF(p.getName());}
@@ -123,9 +127,10 @@ final class VoiceRelay implements PluginMessageListener {
             byte[] audio=in.readNBytes(FRAME);if(!valid(audio))return;
             who.hasSerial=true;who.serial=serial;
             for(Peer other:peers.values()){
-                if(other==who||!other.listening||!who.room.equals(other.room))continue;
+                if(other==who||!other.listening||!who.room.audible(other.room))continue;
                 // Account for a teleport, game start, defeat or disconnect within the current tick.
-                if(!who.room.equals(room(other.player))||!other.player.getListeningPluginChannels().contains(CHANNEL))continue;
+                ensure(other);
+                if(!who.room.audible(other.room)||!other.player.getListeningPluginChannels().contains(CHANNEL))continue;
                 send(other.player,packet(DOWN,o->{
                     o.writeInt(other.session);id(o,key);o.writeUTF(sender.getName());o.writeInt(serial);o.write(audio);
                 }));
