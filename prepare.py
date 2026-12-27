@@ -19,7 +19,7 @@ def ensure(row):
     for attempt in range(3):
         try:
             tmp=path.with_suffix('.part')
-            req=urllib.request.Request(url,headers={'User-Agent':'IslandVoice-multiloader-build/1.4.0'})
+            req=urllib.request.Request(url,headers={'User-Agent':'IslandVoice-multiloader-build/1.5.0'})
             with urllib.request.urlopen(req,timeout=55)as r,tmp.open('wb')as dst:shutil.copyfileobj(r,dst)
             if not verified(tmp,row['sha256']):raise ValueError('SHA-256 mismatch '+path.name)
             tmp.replace(path);return path

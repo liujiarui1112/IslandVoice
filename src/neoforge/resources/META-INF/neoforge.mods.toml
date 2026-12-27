@@ -4,9 +4,9 @@ license="All Rights Reserved"
 
 [[mods]]
 modId="islandvoice"
-version="1.4.0"
+version="1.5.0"
 displayName="云岛语音 IslandVoice"
-description="大厅全服语音，游戏自动切换队伍语音。按 V 进入设置。"
+description="大厅、排队及勇士角斗场使用公共语音。起床战争和羊毛争霸开局后可选队内、全体，阵亡后还可选择亡灵频道。按 V 设置。"
 
 [[dependencies.islandvoice]]
 modId="minecraft"

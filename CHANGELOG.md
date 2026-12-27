@@ -1,5 +1,9 @@
 # 更新记录
 
+## [v1.5.0](https://github.com/liujiarui1112/IslandVoice/releases/tag/v1.5.0)
+
+支持队内、全体与亡灵频道选择，按账号和服务器分别保存偏好，改进断线和切换时的麦克风状态。
+
 ## [v1.4.0](https://github.com/liujiarui1112/IslandVoice/releases/tag/v1.4.0)
 
 新增 Forge、NeoForge 和三加载器通用客户端，保留单加载器下载。

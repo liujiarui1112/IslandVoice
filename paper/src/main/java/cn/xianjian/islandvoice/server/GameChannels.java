@@ -37,7 +37,7 @@ final class GameChannels {
             String version=game.getPluginMeta().getVersion();
             try{
                 lookup=name.equals("IslandBeds")?connectBeds(game):connectWool(game);
-                status=name+" "+version+" 已接入";
+                status=name+" "+version+" 已接入"+(name.equals("WoolClash")?"（羊毛争霸分队，勇士角斗场公共语音）":"");
             }catch(ReflectiveOperationException|RuntimeException|LinkageError failure){
                 lookup=p->Room.BLOCKED;
                 status=name+" "+version+" 接入失败";
@@ -83,14 +83,22 @@ final class GameChannels {
     private static String label(Object value){return value instanceof Enum<?> e?e.name():null;}
 
     // WoolClash 1.7.2 and 1.7.3 expose package-local queries. Resolve once, use
-    // their actual roster (including temporarily dead players), never a display team.
+    // the actual roster, arena and per-round spectator flag for WOOL.
     private static Lookup connectWool(Plugin game)throws ReflectiveOperationException{
         var manager=game.getClass().getDeclaredField("matches");
         if(!manager.trySetAccessible())throw new IllegalAccessException("WoolClash.matches");
         Method playing=read(manager.getType(),"playing",Player.class);
         Class<?> match=playing.getReturnType();
         Method mode=read(match,"mode"),arena=read(match,"arena"),team=read(match,"team",Player.class);
-        if(!mode.getReturnType().isEnum()||!team.getReturnType().isEnum())
+        Method watching=read(match,"isWatching",Player.class);
+        // At the first teleport the roster exists but the fighters still wait five seconds.
+        // In WoolClash 1.7.x this series flag flips on going LIVE and stays set between
+        // rounds (including a draw). Never infer this from the player's actual sidebar.
+        var phase=match.getDeclaredField("phase");
+        var started=match.getDeclaredField("scoresVisible");
+        if(!phase.trySetAccessible()||!started.trySetAccessible()||!phase.getType().isEnum()||started.getType()!=boolean.class)
+            throw new IllegalAccessException("WoolClash.Match.phase/scoresVisible");
+        if(watching.getReturnType()!=boolean.class||!mode.getReturnType().isEnum()||!team.getReturnType().isEnum())
             throw new NoSuchMethodException("WoolClash.Match.mode/team");
         return player->{
             Object activity=manager.get(game);
@@ -98,8 +106,9 @@ final class GameChannels {
             Object membership=playing.invoke(activity,player);
             if(membership==null)return Room.PUBLIC;
             String type=label(mode.invoke(membership));
-            if(!"WOOL".equals(type))return Room.wool(type,null,null);
-            return Room.wool(type,arena.invoke(membership),label(team.invoke(membership,player)));
+            if(!"WOOL".equals(type))return Room.wool(type,null,null,false);
+            return Room.wool(type,arena.invoke(membership),label(team.invoke(membership,player)),
+                (boolean)watching.invoke(membership,player),label(phase.get(membership)),started.getBoolean(membership));
         };
     }
 }

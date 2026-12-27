@@ -152,5 +152,46 @@ public final class SpeechTest {
         expect(lab.openInputs.get()==0,"cleanup");
         System.out.println("PASS. Microphone gate, PTT, threshold, local check, mute, gain, switch, disconnect. No physical audio.");
     }
-    public static void main(String[] args)throws Exception{encoding();audio();}
+    private static void profiles()throws Exception{
+        Path sandbox=Files.createTempDirectory("iv-profiles-");
+        try{
+            Path legacy=sandbox.resolve("islandvoice.properties");
+            UUID me=UUID.randomUUID(),other=UUID.randomUUID();
+            String server="MyServer:25565";
+            String seed="muted=false\nvolume=43\ngain=6\nthreshold=-32\ninput=DeviceA\nperson."+other+"=37\n";
+            Files.writeString(legacy,seed);
+            Preferences p=new Preferences(legacy);
+            expect(p.enter(me,server),"legacy cannot unmute");
+            expect(p.volume==43&&p.gain==6&&p.threshold==-32&&p.input.equals("DeviceA")
+                &&p.individual.get(other)==37,"legacy controls");
+            p.activation=true;p.hud=false;p.listen=false;p.volume=105;p.gain=1;p.threshold=-26;
+            p.input="设备 A";p.output="耳机 B";p.individual.put(other,0);p.rememberMic(false);
+            expect(p.saveError.isEmpty(),"save: "+p.saveError);
+            p.leave();
+            expect(p.enter(other,server)&&p.volume==43&&p.listen,"account isolation");
+            p.volume=60;p.rememberMic(true);p.leave();
+            expect(p.enter(me,"Other:25565")&&p.volume==43,"address isolation");
+            p.leave();
+            p=new Preferences(legacy);
+            expect(!p.enter(me,"myserver:25565"),"reopen same account/server");
+            expect(p.activation&&!p.hud&&!p.listen&&p.volume==105&&p.gain==1&&p.threshold==-26
+                &&p.input.equals("设备 A")&&p.output.equals("耳机 B")&&p.individual.get(other)==0,"all controls restored");
+            p.rememberMic(true);p.leave();
+            expect(p.enter(me,server)&&p.volume==105,"persist mute");
+            p.leave();
+            expect(p.enter(other,server)&&p.volume==60,"other profile unchanged");
+            expect(Files.readString(legacy).equals(seed),"legacy is read-only");
+            p.leave();expect(p.enter(me,null),"unknown address stays muted");
+            try(var files=Files.list(sandbox.resolve("islandvoice/profiles"))){
+                var list=files.toList();expect(list.size()==2,"profile count / no temp remnants");
+                for(var f:list)expect(!Files.readString(f).contains(server),"no server address saved");
+            }
+            System.out.println("PASS. Profiles, import, microphone resume, mute, per-account / per-server isolation.");
+        }finally{
+            try(var files=Files.walk(sandbox)){
+                for(var path:files.sorted(Comparator.reverseOrder()).toList())Files.deleteIfExists(path);
+            }
+        }
+    }
+    public static void main(String[] args)throws Exception{profiles();encoding();audio();}
 }

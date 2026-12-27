@@ -14,7 +14,7 @@ import org.bukkit.event.server.PluginDisableEvent;
 import org.bukkit.event.server.PluginEnableEvent;
 import org.bukkit.plugin.Plugin;
 import org.bukkit.plugin.java.JavaPlugin;
-import static cn.xianjian.islandvoice.protocol.VoiceWire.CHANNEL;
+import static cn.xianjian.islandvoice.protocol.VoiceWire.*;
 
 public final class IslandVoicePlugin extends JavaPlugin implements Listener {
     private GameChannels channels;
@@ -24,7 +24,7 @@ public final class IslandVoicePlugin extends JavaPlugin implements Listener {
         relay=new VoiceRelay(this,channels);
         getServer().getPluginManager().registerEvents(this,this);
         getServer().getScheduler().runTaskTimer(this,relay::tick,1,1);
-        getLogger().info("全服公共语音已启动。队伍由比赛自动锁定。使用游戏连接，不录音。");
+        getLogger().info("大厅公共语音已启动。对局支持队内、全体及亡灵频道。使用游戏连接，不录音。");
     }
     @Override public void onDisable(){if(relay!=null)relay.close();}
     private void gameChanged(Plugin game){
@@ -59,16 +59,19 @@ public final class IslandVoicePlugin extends JavaPlugin implements Listener {
             info(sender,relay.counts());
         }else if(sender instanceof Player player){
             if(args.length==0)relay.open(player);
-            else if(action.equals("status")){
-                info(player,channels.room(player).title()+"  ·  "+(relay.connected(player)?"已连接":"未连接语音客户端"));
-                info(player,"频道由比赛自动分配，局内无法切换。按 V 调整设备和音量。");
-            }else info(player,"使用 /iv 打开设置，/iv status 查看频道。队伍语音随比赛自动进出。");
+            else if(action.equals("status"))relay.status(player);
+            else if(args.length==1&&Set.of("team","all","ghost").contains(action)){
+                relay.choose(player,switch(action){case "all"->MATCH_ALL;case "ghost"->GHOST;default->TEAM_ONLY;});
+            }else relay.status(player);
         }
         return true;
     }
     @Override public List<String> onTabComplete(CommandSender sender,Command command,String alias,String[] args){
         if(args.length!=1)return List.of();
-        return List.of("status","check").stream().filter(s->s.startsWith(args[0].toLowerCase(Locale.ROOT)))
+        Room room=sender instanceof Player player?channels.room(player):Room.BLOCKED;
+        return List.of("team","all","ghost","status","check").stream().filter(s->s.startsWith(args[0].toLowerCase(Locale.ROOT)))
+            .filter(s->!(s.equals("team")||s.equals("all"))||room.scope()==TEAM)
+            .filter(s->!s.equals("ghost")||room.fallen())
             .filter(s->!s.equals("check")||sender.hasPermission("islandvoice.check")).toList();
     }
 }

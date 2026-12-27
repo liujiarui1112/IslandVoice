@@ -1,9 +1,9 @@
 {
   "schemaVersion": 1,
   "id": "islandvoice",
-  "version": "1.4.0",
+  "version": "1.5.0",
   "name": "云岛语音 IslandVoice",
-  "description": "全服公共语音。羊毛争霸和起床战争对局中自动锁定本队，按 V 进入设置。",
+  "description": "大厅、排队及勇士角斗场使用公共语音。起床战争和羊毛争霸开局后可选队内、全体，阵亡后还可选择亡灵频道。按 V 设置。",
   "environment": "client",
   "entrypoints": {
     "client": [

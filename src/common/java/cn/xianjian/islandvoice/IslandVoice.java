@@ -46,7 +46,10 @@ public final class IslandVoice {
     Preferences pref;
     SpeechEngine engine;
     boolean muted=true,connected;
-    int scope,session;
+    private boolean profileActive;
+    boolean fallen,selectable;
+    int scope,session,audience=TEAM_ONLY;
+    private int pending;
     String room="未连接云岛语音";
     private int sequence,ticks;
     long checkUntil;
@@ -75,10 +78,21 @@ public final class IslandVoice {
     }
     void disconnect(Connection sender){if(sender==active){active=null;reset();}}
     void close(){active=null;reset();engine.close();}
+    private void bindProfile(Minecraft mc){
+        if(profileActive)return;
+        var server=mc.getCurrentServer();
+        if(server==null||server.ip==null||server.ip.isBlank())return;
+        muted=pref.enter(mc.getUser().getProfileId(),server.ip);
+        profileActive=true;
+    }
+    void saveProfile(){if(profileActive)pref.save();}
     private void reset(){
+        // Disconnect stops recording immediately. Never save this temporary safety mute.
+        engine.update(0,false,false);
+        if(profileActive){pref.leave();profileActive=false;}
+        pending=0;selectable=fallen=false;audience=TEAM_ONLY;
         ticks=sequence=scope=session=0;connected=false;muted=true;openRequested=false;
         checkUntil=0;room="未连接云岛语音";users.clear();speaking.clear();
-        engine.update(0,false,false);
     }
     private void accept(Minecraft mc,byte[] data){
         if(data.length==0||data.length>MAX_PACKET)return;
@@ -89,7 +103,9 @@ public final class IslandVoice {
             if(kind==STATE){
                 int next=in.readUnsignedByte();String title=in.readUTF();
                 if(next>TEAM||title.length()>48||token==0)return;
-                if(next==OFF||scope==TEAM&&next==LOBBY)muted=true;
+                Audience choice=readAudience(in,next);
+                bindProfile(mc);
+                audience=choice.mode();fallen=choice.fallen();selectable=choice.supported()&&next==TEAM;pending=0;
                 connected=true;room=title;scope=next;session=next==OFF?0:token;
                 users.clear();speaking.clear();checkUntil=0;
                 engine.update(session,false,false);
@@ -113,14 +129,28 @@ public final class IslandVoice {
         }catch(IOException ignored){}
     }
     void hello(){
-        var connection=sync(Minecraft.getInstance());
-        if(connection!=null&&transport.available(connection))
+        Minecraft mc=Minecraft.getInstance();
+        var connection=sync(mc);
+        if(connection!=null&&transport.available(connection)){
+            bindProfile(mc);
             transport.send(connection,new Payload(cn.xianjian.islandvoice.protocol.VoiceWire.hello(pref.listen)));
+        }
     }
-    void toggleMute(){
-        muted=!muted;
+    boolean pending(){return pending>0;}
+    void select(int mode){
+        var connection=sync(Minecraft.getInstance());
+        if(scope!=TEAM||!selectable||!connected||pending()||session==0||connection==null||!transport.available(connection)
+                ||mode==audience||mode<TEAM_ONLY||mode>GHOST||mode==GHOST&&!fallen)return;
+        // Pause capture until the server confirms the new scope and token.
+        stopCheck();pending=40;
+        transport.send(connection,new Payload(cn.xianjian.islandvoice.protocol.VoiceWire.audience(session,mode)));
+    }
+    void setMuted(boolean value){
+        muted=value;
         if(muted)engine.update(session,false,false);
+        if(profileActive)pref.rememberMic(muted);
     }
+    void toggleMute(){setMuted(!muted);}
     String pushKey(){return key.getTranslatedKeyMessage().getString();}
     String muteKey(){return mute.getTranslatedKeyMessage().getString();}
     String panelKey(){return panel.getTranslatedKeyMessage().getString();}
@@ -129,7 +159,7 @@ public final class IslandVoice {
     void toggleCheck(){
         if(checking()){stopCheck();return;}
         // Expiration must not turn a private test into public voice activation.
-        muted=true;engine.update(session,false,false);
+        engine.update(session,false,false);
         checkUntil=System.nanoTime()+10_000_000_000L;
     }
     void tick(Minecraft mc){
@@ -139,6 +169,8 @@ public final class IslandVoice {
             return;
         }
         if(!connected&&ticks++%20==0)hello();
+        if(pending>0&&--pending==0){pending=40;hello();}
+        if(!profileActive&&connected)bindProfile(mc);
         boolean plain=mc.gui.screen()==null;
         while(panel.consumeClick())if(plain)openRequested=true;
         while(mute.consumeClick())if(plain&&scope!=OFF)toggleMute();
@@ -149,7 +181,8 @@ public final class IslandVoice {
         }
         boolean focused=mc.isWindowActive();
         boolean preview=checking()&&mc.gui.screen() instanceof VoiceScreen&&focused;
-        boolean send=focused&&scope!=OFF&&connected&&!muted&&!checking()&&
+        boolean send=focused&&scope!=OFF&&connected&&!muted&&!checking()&&!pending()&&
+            !(mc.gui.screen() instanceof VoiceScreen)&&
             (pref.activation||plain&&key.isDown());
         engine.update(session,send,preview);
         if(send&&transport.available(connection)){
@@ -165,12 +198,12 @@ public final class IslandVoice {
         if(!pref.hud||scope==OFF||mc.gui.hud.isHidden()||mc.gui.screen() instanceof VoiceScreen)return;
         long now=System.nanoTime();
         boolean live=now<engine.speakingUntil&&!muted;
-        String hint=!engine.micError.isEmpty()&&!muted?"请检查麦克风":
+        String hint=pending()?"切换中":!engine.micError.isEmpty()&&!muted?"请检查麦克风":
             muted?muteKey()+" 开麦":live?"正在说话":pref.activation?"音量触发":"按住 "+pushKey();
         String text=room+"   "+hint+"   "+panelKey()+" 设置";
         int w=mc.font.width(text)+14;
         g.fill(6,6,6+w,22,0xa0101822);
-        g.fill(6,6,8,22,live?0xff57ebad:muted?0xffe4ac67:0xff8fd4ed);
+        g.fill(6,6,8,22,live?0xff57ebad:muted?0xffe4ac67:audience==GHOST?0xffcdaaff:scope==TEAM&&audience==MATCH_ALL?0xffffb16b:0xff8fd4ed);
         g.text(mc.font,text,13,10,0xfff5f5f5,true);
         int y=24;
         if(pref.listen)for(Talking t:speaking.values()){

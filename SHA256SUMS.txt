@@ -1,5 +1,5 @@
-f6282ba98cde91250d10ca8fda666c68640b752c05f87208d7618fda05a87f7a  IslandVoice-1.4.0-paper-26.2.jar
-e5904545e98569503b0a6844412ee7538d9f3f4e81807199621683990dc59e61  IslandVoice-1.4.0-universal-26.2.jar
-096961840b9136416d734250d1c543cafa23fef3f7b793aba29a4491638eb513  IslandVoice-1.4.0-fabric-26.2.jar
-eb099d1dc4ac4e2825b4a2812bf1e4a0dcd7caf1c1d091eb34232977d0e558fb  IslandVoice-1.4.0-forge-26.2.jar
-4913d12c83d3d28f68216e03e3fbf4a65a96303dbbd2318dcd54caa0812bb710  IslandVoice-1.4.0-neoforge-26.2.jar
+71625704f30bc65e239456a03844245a6e51aad8ce685e7cc860daf0ff6d29f0  IslandVoice-1.5.0-paper-26.2.jar
+17f3eeccd68882e56decd2da6bd8dbe3dcd2ee21f25d6cec91d55ebd40fc5da8  IslandVoice-1.5.0-universal-26.2.jar
+941cfd6a7de94c56e2dd0a8ca57a705f451998e2d7fe660817afe105ff7259f5  IslandVoice-1.5.0-fabric-26.2.jar
+ba70059ae938d3392ce95fa2dffb09c8dd3e80ce7f3facece9dad56ca01b6b94  IslandVoice-1.5.0-forge-26.2.jar
+c04c8e5c327efe1b45c4d863e527f1d5eebc00d85931fc502f269af376da6dbf  IslandVoice-1.5.0-neoforge-26.2.jar

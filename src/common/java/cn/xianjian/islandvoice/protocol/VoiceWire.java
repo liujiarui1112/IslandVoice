@@ -7,8 +7,9 @@ import java.util.*;
 public final class VoiceWire {
     private VoiceWire(){}
     public static final String CHANNEL="islandvoice:voice_v1";
-    public static final int HELLO=1, STATE=2, UP=3, DOWN=4, OPEN=5, LIST=6;
+    public static final int HELLO=1, STATE=2, UP=3, DOWN=4, OPEN=5, LIST=6, SET_AUDIENCE=7;
     public static final int OFF=0, LOBBY=1, TEAM=2;
+    public static final int TEAM_ONLY=0, MATCH_ALL=1, GHOST=2;
     public static final int RATE=24000, MS=40, SAMPLES=RATE*MS/1000, FRAME=3+SAMPLES/2;
     public static final int MAX_PEERS=128, MAX_PACKET=8192;
     public interface Writer {void fill(DataOutputStream data)throws IOException;}
@@ -22,6 +23,20 @@ public final class VoiceWire {
     }
     public static byte[] hello(boolean listen){
         return new byte[]{HELLO,(byte)(listen?1:0)};
+    }
+    // v1 prefix stays intact. Old clients ignore the optional STATE suffix.
+    public record Audience(int mode,boolean fallen,boolean supported) {}
+    public static Audience readAudience(DataInputStream in,int scope)throws IOException{
+        if(in.available()==0)return new Audience(TEAM_ONLY,false,false);
+        if(in.available()!=3||in.readUnsignedByte()!=SET_AUDIENCE)throw new IOException("unknown state format");
+        int mode=in.readUnsignedByte(),flags=in.readUnsignedByte();
+        if(mode>GHOST||flags>1||(flags==1&&scope!=TEAM)||(mode==GHOST&&flags==0))
+            throw new IOException("unexpected audience");
+        return new Audience(mode,flags==1,true);
+    }
+    public static byte[] audience(int session,int mode) {
+        if(session==0||mode<TEAM_ONLY||mode>GHOST)throw new IllegalArgumentException("bad selection");
+        return packet(SET_AUDIENCE,out->{out.writeInt(session);out.writeByte(mode);});
     }
     public static byte[] up(int session,int serial,byte[] audio){
         if(!valid(audio))throw new IllegalArgumentException("invalid audio frame");

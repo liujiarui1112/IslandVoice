@@ -24,14 +24,29 @@ record Room(int scope, String game, Object match, String side, boolean fallen) {
         try{return new Room(TEAM,"起床战争",UUID.fromString(key.substring(0,36)),side,fallen);}
         catch(IllegalArgumentException ignored){return BLOCKED;}
     }
-    static Room wool(String mode,Object arena,String side){
-        if(!"WOOL".equals(mode))return mode==null?BLOCKED:PUBLIC;
-        if(arena==null||side==null)return BLOCKED;
-        return switch(side){
-            case "RED" -> new Room(TEAM,"羊毛争霸",new Instance(arena),"R",false);
-            case "BLUE" -> new Room(TEAM,"羊毛争霸",new Instance(arena),"B",false);
+    static Room wool(String mode,Object arena,String side,boolean fallen,String phase,boolean seriesStarted){
+        if(!"WOOL".equals(mode))return wool(mode,arena,side,fallen);
+        if(phase==null)return BLOCKED;
+        return switch(phase){
+            case "WAITING" -> PUBLIC;
+            case "FROZEN" -> seriesStarted?wool(mode,arena,side,fallen):PUBLIC;
+            case "LIVE","INTERMISSION","VICTORY" -> wool(mode,arena,side,fallen);
             default -> BLOCKED;
         };
+    }
+    static Room wool(String mode,Object arena,String side,boolean fallen){
+        if(mode==null)return BLOCKED;
+        // Duel participants intentionally keep the lobby, even while spectating.
+        if(!"WOOL".equals(mode))return PUBLIC;
+        if(arena==null||side==null)return BLOCKED;
+        return switch(side){
+            case "RED" -> new Room(TEAM,"羊毛争霸",new Instance(arena),"R",fallen);
+            case "BLUE" -> new Room(TEAM,"羊毛争霸",new Instance(arena),"B",fallen);
+            default -> BLOCKED;
+        };
+    }
+    boolean sameMatch(Room other){
+        return other!=null&&scope==TEAM&&other.scope==TEAM&&game.equals(other.game)&&match.equals(other.match);
     }
     static Room combine(Room beds,Room wool){
         if(beds==null||wool==null)return BLOCKED;
@@ -40,18 +55,26 @@ record Room(int scope, String game, Object match, String side, boolean fallen) {
         // Never let a simultaneous registration relay audio between two activities.
         return BLOCKED;
     }
-    // This is deliberately a pairwise test. Hearing a fallen ally does not grant a
-    // living player access to anyone else that the ally can hear.
-    boolean audible(Room other){
-        if(scope==OFF||other==null||scope!=other.scope)return false;
-        if(equals(other))return true;
-        return scope==TEAM&&game.equals("起床战争")&&game.equals(other.game)
-            &&match.equals(other.match)&&(side.equals(other.side)||fallen&&other.fallen);
+    /** Directed edge, evaluated per frame. No relaying via a mutual teammate. */
+    boolean reaches(Room listener,int outgoing,int incoming) {
+        if(listener==null||scope==OFF||scope!=listener.scope)return false;
+        if(!allows(outgoing)||!listener.allows(incoming))return false;
+        if(scope==LOBBY)return true;
+        if(!sameMatch(listener))return false;
+        if(side.equals(listener.side))return true;
+        if(outgoing==TEAM_ONLY)return false;
+        if(incoming==GHOST&&!fallen)return false;
+        return outgoing==MATCH_ALL||outgoing==GHOST&&listener.fallen;
+    }
+    boolean allows(int mode){return mode==TEAM_ONLY||mode==MATCH_ALL||mode==GHOST&&fallen;}
+    String title(int mode){
+        if(scope!=TEAM)return title();
+        return title()+" · "+switch(mode){case MATCH_ALL->"全体发言";case GHOST->"亡灵频道";default->"队内发言";};
     }
     String title(){
         if(scope==LOBBY)return "全服公共语音";
         if(scope==OFF)return "语音暂不可用";
         String color=switch(side){case "R"->"红";case "B"->"蓝";case "G"->"绿";case "Y"->"黄";default->"?";};
-        return game+" · "+color+"队"+(fallen?" + 同局阵亡者":"");
+        return game+" · "+color+"队";
     }
 }

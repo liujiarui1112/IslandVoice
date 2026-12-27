@@ -55,3 +55,4 @@ def main():
             assert z.testzip() is None
             assert all(z.read(f)==u.read(f)for f in z.namelist()), 'Adapter mismatch'
 if __name__=='__main__':main()
+
