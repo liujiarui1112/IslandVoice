@@ -1,0 +1,2 @@
+69dcd568c1b91467ee8e2431724bcb336d22aeda2e0ef749b9fb4b7cb457957d  IslandVoice-1.2.0-paper-26.2.jar
+85505159d5d51f27df1e510dee76fdbfd870abf181b42488ab25785336cdab4e  IslandVoice-1.2.0-fabric-26.2.jar
